@@ -4,8 +4,11 @@ import cors from "cors"
 import cookieParser from "cookie-parser"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
-import { connect, sync } from "./db.ts"
+import { db, connect, sync } from "./db.ts"
 import appRoutes from "./routes/appRoutes.ts"
+import { createVaultKeyStore } from "./routes/passwordRoutes.ts"
+import {PasswordVaultController} from "./controllers/PasswordVaultController.ts"
+import { VaultCipherService } from "./services/VaultCipherService.ts"
 
 //Loeme serveri seadistused keskkonnamuutujatest
 const port = Number(process.env.PORT || 8080);
@@ -14,6 +17,16 @@ const frontendURL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 const app = express();
 
+//Loetletakse üks vaulti keymap kogu rakenduse jaoks ja selle vahel
+//loetakse üks krüpteerimisteenus ning antud kontrollerile antakse see
+//PasswordVaultController-ile, et iga /entries-päring kasutaks sama keymapi.
+const keyStore = createVaultKeyStore();
+const cipherService = new VaultCipherService(keyStore);
+const passwordVaultController = new PasswordVaultController(
+    cipherService,
+    db.vaultEntries,
+);
+
 //Lubame frontendil saata API-le päringuid koos sisselogimise küpsisega
 app.use(cors({ origin: frontendURL, credentials: true }))
 //Loeme päringust JSON-andmed ja küpsised
@@ -21,7 +34,7 @@ app.use(express.json())
 app.use(cookieParser())
 
 //Ühendame rakenduse routid
-appRoutes(app)
+appRoutes(app, passwordVaultController)
 
 //Püüame päringute vead kinni ja saadame kliendile sobiva vastuse
 app.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {

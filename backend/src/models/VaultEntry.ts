@@ -5,13 +5,12 @@ import {
     type InferCreationAttributes,
     Model, type NonAttribute, type Sequelize
 } from "sequelize";
-import type {User} from "./User.ts";
-import type {SecurityQuestion} from "./SecurityQuestion.ts";
-import type {SecurityLevel} from "./SecurityLevel.ts";
+import type { User } from "./User.ts";
+import type { SecurityLevel } from "./SecurityLevel.ts";
 
-export class Password extends Model<
-    InferAttributes<Password>,
-    InferCreationAttributes<Password>
+export class VaultEntry extends Model<
+    InferAttributes<VaultEntry>,
+    InferCreationAttributes<VaultEntry>
 > {
     declare id: CreationOptional<string>;
     declare userId: ForeignKey<User["id"]>;
@@ -26,11 +25,11 @@ export class Password extends Model<
     declare changedAt: CreationOptional<Date>;
 
     declare user?: NonAttribute<User>;
-    declare securityLevel?: NonAttribute<SecurityQuestion>;
+    declare securityLevel?: NonAttribute<SecurityLevel>;
 }
 
-export default function (sequelize: Sequelize) {
-    Password.init(
+export default function initVaultEntryModel(sequelize: Sequelize) {
+    VaultEntry.init(
         {
             id: {
                 type: DataTypes.UUID,
@@ -83,6 +82,7 @@ export default function (sequelize: Sequelize) {
         },
         {
             sequelize,
+            modelName: "VaultEntry",
             tableName: "Passwords",
             timestamps: true,
             createdAt: "createdAt",
@@ -90,5 +90,5 @@ export default function (sequelize: Sequelize) {
         }
     );
 
-    return Password;
+    return VaultEntry;
 }

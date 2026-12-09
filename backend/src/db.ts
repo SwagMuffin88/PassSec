@@ -2,11 +2,10 @@ import { Sequelize } from "sequelize"
 
 //modelpaths
 import UserModel from "./models/User.ts";
-import PasswordModel from "./models/Password.ts";
+import VaultEntryModel from "./models/VaultEntry.ts";
 import SecurityLevelModel from "./models/SecurityLevel.ts";
 import SecurityAnswerModel from "./models/SecurityAnswer.ts";
 import SecurityQuestionModel from "./models/SecurityQuestion.ts";
-import AccountCollectionModel from "./models/AccountCollection.ts";
 import DeleteApplicationModel from "./models/DeleteApplication.ts";
 import UserEncryptionKeyModel from "./models/UserEncryptionKey.ts";
 
@@ -35,22 +34,20 @@ const connect = async (): Promise<void> => {
 
 // Mudelite registreerimine
 const _User = UserModel(sequelize)
-const _AccountCollections = AccountCollectionModel(sequelize)
-const _Password = PasswordModel(sequelize)
+const _VaultEntry = VaultEntryModel(sequelize)
 const _SecurityQuestion = SecurityQuestionModel(sequelize)
 const _SecurityAnswer = SecurityAnswerModel(sequelize)
 const _SecurityLevel = SecurityLevelModel(sequelize)
-const _AccountCollection = AccountCollectionModel(sequelize)
 const _DeleteApplication = DeleteApplicationModel(sequelize)
 const _UserEncryptionKey = UserEncryptionKeyModel(sequelize);
 
 // Kasutaja ja paroolid
-_User.hasMany(_Password, { foreignKey: "userId", as: "UserPasswords" });
-_Password.belongsTo(_User, { foreignKey: "userId", as: "User" });
+_User.hasMany(_VaultEntry, { foreignKey: "userId", as: "vaultEntries" });
+_VaultEntry.belongsTo(_User, { foreignKey: "userId", as: "User" });
 
 // Turvatase ja paroolid
-_SecurityLevel.hasMany(_Password, { foreignKey: "securityLevelID", as: "LevelPasswords" });
-_Password.belongsTo(_SecurityLevel, { foreignKey: "SecurityLevelID", as: "SecurityLevel" });
+_SecurityLevel.hasMany(_VaultEntry, { foreignKey: "securityLevelId", as: "vaultEntries" });
+_VaultEntry.belongsTo(_SecurityLevel, { foreignKey: "securityLevelId", as: "SecurityLevel" });
 
 // Turvaküsimused ja vastused (ERD-s seotakse kasutajaga SecurityAnswers kaudu)
 _User.hasMany(_SecurityAnswer, { foreignKey: "userId", as: "SecurityAnswers" });
@@ -79,13 +76,12 @@ _UserEncryptionKey.belongsTo(_User, { foreignKey: "UserID", as: "User" });
 const db = {
     Sequelize, sequelize,
     users: _User,
-    passwords: _Password,
+    vaultEntries: _VaultEntry,
     securityQuestions: _SecurityQuestion,
     securityAnswers: _SecurityAnswer,
     securityLevels: _SecurityLevel,
     deleteApplications: _DeleteApplication,
     // revokedTokens: _RevokedToken,
-    accountCollections: _AccountCollection,
 }
 
 const sync = async(): Promise<void> => {

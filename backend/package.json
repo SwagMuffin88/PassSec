@@ -37,6 +37,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
+    "@typescript/typescript-linux-x64": "^7.0.2",
     "cross-env": "^10.1.0"
   }
 }
