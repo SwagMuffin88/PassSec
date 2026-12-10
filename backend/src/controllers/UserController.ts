@@ -16,7 +16,7 @@ const UserController = {
         }
 
         //Paneme andmed muutujatesse ja korrastame e-posti aadressi
-        const { password, passwordConfirmation, accountCollection = null, phoneNumber = null } = req.body
+        const { password, passwordConfirmation, phoneNumber = null } = req.body
         const emailAddress = req.body.emailAddress.trim().toLowerCase()
         //Kas e-posti aadress on õige kujuga?
         if (emailAddress.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) {
@@ -31,7 +31,7 @@ const UserController = {
             return res.status(400).json({ error: "Password must be at most 72 UTF-8 bytes" })
         }
         //Valikulised väljad võivad olla tekst või null
-        for (const [field, value] of Object.entries({ accountCollection, phoneNumber })) {
+        for (const [field, value] of Object.entries({ phoneNumber })) {
             if (value !== null && (typeof value !== "string" || value.length > 255)) {
                 return res.status(400).json({ error: `${field} must be a string of at most 255 characters or null` })
             }
@@ -48,7 +48,6 @@ const UserController = {
                 emailAddress,
                 password: await Utilities.hashPassword(password),
                 role: "USER",
-                accountCollection,
                 phoneNumber
             })
             //Saadame vastuses uue kasutaja aadressi
@@ -101,11 +100,11 @@ const UserController = {
         }
 
         //Saata võib ainult need andmed, mida kasutaja soovib muuta
-        const editableFields = ["emailAddress", "password", "accountCollection", "phoneNumber"]
+        const editableFields = ["emailAddress", "password", "phoneNumber"]
         if (!editableFields.some(field => req.body[field] !== undefined)) {
             return res.status(400).send({error: "No data supplied, user data left unchanged"})
         }
-        const { emailAddress, password, passwordConfirmation, accountCollection, phoneNumber } = req.body
+        const { emailAddress, password, passwordConfirmation, phoneNumber } = req.body
 
         //Kontrollime e-posti aadressi, kui kasutaja soovib seda muuta
         if (emailAddress !== undefined && (
@@ -127,7 +126,7 @@ const UserController = {
                 return res.status(400).send({error: "Password must be at most 72 UTF-8 bytes"})
             }
         }
-        for (const [field, value] of Object.entries({ accountCollection, phoneNumber })) {
+        for (const [field, value] of Object.entries({ phoneNumber })) {
             if (value !== undefined && value !== null && (typeof value !== "string" || value.length > 255)) {
                 return res.status(400).send({error: `${field} must be a string of at most 255 characters or null`})
             }
@@ -142,7 +141,6 @@ const UserController = {
         const modifiedUser = {
             emailAddress: emailAddress === undefined ? userToBeModified.emailAddress : emailAddress.trim().toLowerCase(),
             password: password === undefined ? userToBeModified.password : await Utilities.hashPassword(password),
-            accountCollection: accountCollection === undefined ? userToBeModified.accountCollection : accountCollection,
             phoneNumber: phoneNumber === undefined ? userToBeModified.phoneNumber : phoneNumber
         }
 

@@ -21,4 +21,4 @@ npm start
 
 
 ## ERD
-![alt text](image-1.png)
+![alt text](docs/ERD.png)

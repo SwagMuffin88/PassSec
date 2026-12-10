@@ -6,20 +6,20 @@ import {
     Model, type NonAttribute, type Sequelize
 } from "sequelize";
 import type {User} from "./User.ts";
-import type {SecurityLevel} from "./SecurityLevel.ts";
+import type {SecurityQuestion} from "./SecurityQuestion.ts";
 
 export class SecurityAnswer extends Model<InferAttributes<SecurityAnswer>,
     InferCreationAttributes<SecurityAnswer>>
 {
     declare id: CreationOptional<string>;
     declare userId: ForeignKey<User["id"]>;
-    declare securityQuestionId: ForeignKey<SecurityLevel["id"]>;
+    declare securityQuestionId: ForeignKey<SecurityQuestion["id"]>;
     declare answer: string;
     declare createdAt: CreationOptional<Date>;
     declare changedAt: CreationOptional<Date>;
 
     declare user?: NonAttribute<User>;
-    declare securityQuestion?: NonAttribute<SecurityLevel>;
+    declare securityQuestion?: NonAttribute<SecurityQuestion>;
 }
 
 export default function initSecurityAnswerModel(sequelize: Sequelize) {

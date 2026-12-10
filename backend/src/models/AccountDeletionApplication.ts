@@ -7,15 +7,15 @@ import {
 } from "sequelize";
 import type {User} from "./User.ts";
 
-export type DeleteApplicationState = "PENDING" | "APPROVED" | "REJECTED";
+export type DeletionApplicationState = "PENDING" | "APPROVED" | "REJECTED";
 
-export class DeleteApplication extends Model<InferAttributes<DeleteApplication>,
-    InferCreationAttributes<DeleteApplication>>
+export class AccountDeletionApplication extends Model<InferAttributes<AccountDeletionApplication>,
+    InferCreationAttributes<AccountDeletionApplication>>
 {
     declare id: CreationOptional<string>;
     declare userId: ForeignKey<User["id"]>;
     declare adminId: ForeignKey<User["id"]> | null;
-    declare state: CreationOptional<DeleteApplicationState>;
+    declare state: CreationOptional<DeletionApplicationState>;
     declare reason: string | null;
 
     declare requested: CreationOptional<Date>;
@@ -25,8 +25,8 @@ export class DeleteApplication extends Model<InferAttributes<DeleteApplication>,
     declare admin?: NonAttribute<User>;
 }
 
-export default function initDeleteApplicationModel(sequelize : Sequelize) {
-    DeleteApplication.init(
+export default function initAccountDeletionApplicationModel(sequelize : Sequelize) {
+    AccountDeletionApplication.init(
         {
             id: {
                 type: DataTypes.UUID,
@@ -62,9 +62,9 @@ export default function initDeleteApplicationModel(sequelize : Sequelize) {
         },
         {
             sequelize,
-            tableName: "DeleteApplications",
+            tableName: "AccountDeletionApplications",
             timestamps: false,
         }
     );
-    return DeleteApplication;
+    return AccountDeletionApplication;
 }

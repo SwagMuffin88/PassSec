@@ -5,7 +5,7 @@ import {
     Model,
     type NonAttribute, type Sequelize
 } from "sequelize";
-import type {Password} from "./Password.ts";
+import type { VaultEntry } from "./VaultEntry.ts";
 
 export class SecurityLevel extends Model<InferAttributes<SecurityLevel>,
     InferCreationAttributes<SecurityLevel>>
@@ -14,7 +14,7 @@ export class SecurityLevel extends Model<InferAttributes<SecurityLevel>,
     declare name: string;
     declare details: string | null;
 
-    declare passwords?: NonAttribute<Password[]>;
+    declare vaultEntries?: NonAttribute<VaultEntry[]>;
 }
 
 export default function initSecurityLevelModel(sequelize : Sequelize)
