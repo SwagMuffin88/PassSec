@@ -1,8 +1,9 @@
 import {DataTypes, Model, type NonAttribute} from "sequelize";
 import type { InferAttributes, InferCreationAttributes, CreationOptional, Sequelize } from "sequelize";
-import type {Password} from "./Password.ts";
+import type { VaultEntry } from "./VaultEntry.ts";
 import type {SecurityAnswer} from "./SecurityAnswer.ts";
-import type {DeleteApplication} from "./DeleteApplication.ts";
+import type {SecurityQuestion} from "./SecurityQuestion.ts";
+import type {AccountDeletionApplication} from "./AccountDeletionApplication.ts";
 import type {UserEncryptionKey} from "./UserEncryptionKey.ts";
 
 export type UserRole = "USER" | "ADMIN";
@@ -13,7 +14,7 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
     declare emailAddress: string;
     //ERD Password väljas hoiame parooli räsi
     declare password: string;
-    declare accountCollection: string | null;
+   // declare accountCollection: string | null;
     declare role: CreationOptional<UserRole>;
     declare phoneNumber: string | null;
     declare keyVersion: CreationOptional<number>;
@@ -23,10 +24,11 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
     declare changedAt: CreationOptional<Date>;
 
     // Turvaga seotud asjad
-    declare passwords?: NonAttribute<Password[]>;
+    declare vaultEntries?: NonAttribute<VaultEntry[]>;
     declare securityAnswers?: NonAttribute<SecurityAnswer[]>;
-    declare deleteApplications?: NonAttribute<DeleteApplication[]>;
-    declare processedApplications?: NonAttribute<DeleteApplication[]>;
+    declare securityQuestions?: NonAttribute<SecurityQuestion[]>;
+    declare accountDeletionApplications?: NonAttribute<AccountDeletionApplication[]>;
+    declare processedApplications?: NonAttribute<AccountDeletionApplication[]>;
     declare encryptionKeys?: NonAttribute<UserEncryptionKey[]>;
 }
 
@@ -47,10 +49,6 @@ export default function initUserModel(sequelize: Sequelize) {
             password: {
                 type: DataTypes.TEXT,
                 allowNull: false,
-            },
-            accountCollection: {
-                type: DataTypes.STRING(255),
-                allowNull: true,
             },
             role: {
                 type: DataTypes.STRING(50),
