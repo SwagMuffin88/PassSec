@@ -5,6 +5,19 @@ import { db } from "../db.ts"
 const MAX_QUESTION_LENGTH = 500
 
 const SecurityQuestionController = {
+    async list(req: Request, res: Response) {
+        const userId: string = res.locals.userId
+        if (!await db.users.findByPk(userId, { attributes: ["id"] })) {
+            return res.status(401).json({ error: "User no longer exists" })
+        }
+
+        const questions = await db.securityQuestions.findAll({
+            attributes: ["id", "question"],
+            where: { userId },
+            order: [["createdAt", "ASC"], ["id", "ASC"]]
+        })
+        return res.status(200).json(questions)
+    },
     async create(req: Request, res: Response) {
         //Küsimuse omanik määratakse tokenist saadud kasutaja ID järgi
         const userId: string = res.locals.userId
@@ -46,6 +59,42 @@ const SecurityQuestionController = {
             }
             throw error
         }
+    },
+    async deleteById(req: Request, res: Response) {
+        const userId: string = res.locals.userId
+        if (!await db.users.findByPk(userId, { attributes: ["id"] })) {
+            return res.status(401).json({ error: "User no longer exists" })
+        }
+
+        const rejection = await db.sequelize.transaction(async transaction => {
+            // Küsimuse lukk takistab uue vastuse lisamist kustutamise ajal.
+            const question = await db.securityQuestions.findByPk(String(req.params.id), {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            })
+            if (!question) {
+                return { status: 404, error: "Security question not found" }
+            }
+            if (question.userId !== userId) {
+                return { status: 403, error: "Access denied" }
+            }
+
+            const answer = await db.securityAnswers.findOne({
+                attributes: ["id"],
+                where: { securityQuestionId: question.id },
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            })
+            if (answer) {
+                return { status: 409, error: "Remove the saved answer before deleting this question" }
+            }
+
+            await question.destroy({ transaction })
+        })
+        if (rejection) {
+            return res.status(rejection.status).json({ error: rejection.error })
+        }
+        return res.sendStatus(204)
     }
 }
 

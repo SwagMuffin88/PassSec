@@ -5,7 +5,9 @@ import SecurityQuestionController from "../controllers/SecurityQuestionControlle
 
 const router = express.Router()
 
+router.get("/", jwtAuth, SecurityQuestionController.list)
 //Turvaküsimuse loomine sisselogitud kasutajale
 router.post("/", jwtAuth, checkRequestBody, SecurityQuestionController.create)
+router.delete("/:id", jwtAuth, SecurityQuestionController.deleteById)
 
 export default router
