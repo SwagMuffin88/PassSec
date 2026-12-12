@@ -22,7 +22,9 @@ export function createSecurityQuestionRouter(
     const router = express.Router();
 
     router.use(jwtAuth);
+    router.get("/", asyncRoute(controller.list));
     router.post("/", asyncRoute(controller.create));
+    router.delete("/:id", asyncRoute(controller.deleteById));
 
     return router;
 }

@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { ForeignKeyConstraintError, type ModelStatic } from "sequelize";
+import { SecurityAnswer } from "../models/SecurityAnswer.ts";
 import type { SecurityQuestion } from "../models/SecurityQuestion.ts";
+import { User } from "../models/User.ts";
 
 const MAX_QUESTION_LENGTH = 500;
 
@@ -18,6 +20,8 @@ function publicQuestion(question: SecurityQuestion) {
 export class SecurityQuestionController {
     constructor(
         private readonly securityQuestionModel: ModelStatic<SecurityQuestion>,
+        private readonly securityAnswerModel: ModelStatic<SecurityAnswer> = SecurityAnswer,
+        private readonly userModel: ModelStatic<User> = User,
     ) {}
 
     // Read user id from token, not request
@@ -26,6 +30,23 @@ export class SecurityQuestionController {
             ? res.locals.userId
             : null;
     }
+
+    public list = async (_req: Request, res: Response) => {
+        const userId = this.getUserId(res);
+        if (!userId) {
+            return res.status(401).json({ error: "You must be logged in" });
+        }
+        if (!await this.userModel.findByPk(userId, { attributes: ["id"] })) {
+            return res.status(401).json({ error: "User no longer exists" });
+        }
+
+        const questions = await this.securityQuestionModel.findAll({
+            attributes: ["id", "question"],
+            where: { userId },
+            order: [["createdAt", "ASC"], ["id", "ASC"]],
+        });
+        return res.status(200).json(questions.map(publicQuestion));
+    };
 
     public create = async (req: Request, res: Response) => {
         const userId = this.getUserId(res);
@@ -83,6 +104,47 @@ export class SecurityQuestionController {
             }
             throw error;
         }
+    };
+
+    public deleteById = async (req: Request, res: Response) => {
+        const userId = this.getUserId(res);
+        if (!userId) {
+            return res.status(401).json({ error: "You must be logged in" });
+        }
+        if (!await this.userModel.findByPk(userId, { attributes: ["id"] })) {
+            return res.status(401).json({ error: "User no longer exists" });
+        }
+
+        const id = String(req.params.id);
+        const rejection = await this.securityQuestionModel.sequelize!.transaction(async (transaction) => {
+            // The question lock blocks inserts that reference it until the transaction ends.
+            const question = await this.securityQuestionModel.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE,
+            });
+            if (!question) {
+                return { status: 404, error: "Security question not found" };
+            }
+            if (question.userId !== userId) {
+                return { status: 403, error: "Access denied" };
+            }
+
+            const answer = await this.securityAnswerModel.findOne({
+                attributes: ["id"],
+                where: { securityQuestionId: question.id },
+                transaction,
+                lock: transaction.LOCK.UPDATE,
+            });
+            if (answer) {
+                return { status: 409, error: "Remove the saved answer before deleting this question" };
+            }
+
+            await question.destroy({ transaction });
+        });
+        if (rejection) {
+            return res.status(rejection.status).json({ error: rejection.error });
+        }
+        return res.status(204).end();
     };
 }
 
