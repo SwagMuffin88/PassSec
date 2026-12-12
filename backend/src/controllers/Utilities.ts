@@ -7,14 +7,12 @@ export function publicUser(user: User): {
     id: string;
     emailAddress: string;
     role: string;
-    accountCollection: string | null;
     phoneNumber: string | null;
 } {
     return {
         id: user.id,
         emailAddress: user.emailAddress,
         role: user.role,
-        accountCollection: user.accountCollection,
         phoneNumber: user.phoneNumber
     }
 }

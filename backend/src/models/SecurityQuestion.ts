@@ -13,11 +13,12 @@ export class SecurityQuestion extends Model<InferAttributes<SecurityQuestion>,
     InferCreationAttributes<SecurityQuestion>>
 {
     declare id: CreationOptional<string>;
-    declare userId: ForeignKey<User["id"]> | null;
+    declare userId: ForeignKey<User["id"]>;
     declare question: string;
     declare isActive: CreationOptional<boolean>;
     declare createdAt: CreationOptional<Date>;
 
+    declare user?: NonAttribute<User>;
     declare securityAnswers?: NonAttribute<SecurityAnswer[]>;
 }
 
@@ -31,8 +32,7 @@ export default function InitSecurityQuestionModel(sequelize: Sequelize) {
             },
             userId: {
                 type: DataTypes.UUID,
-                //Olemasolevatel küsimustel võib omanik puududa
-                allowNull: true,
+                allowNull: false,
             },
             question: {
                 type: DataTypes.TEXT,
@@ -53,6 +53,11 @@ export default function InitSecurityQuestionModel(sequelize: Sequelize) {
             sequelize,
             tableName: "SecurityQuestion",
             timestamps: false,
+            indexes: [
+                {
+                    fields: ["userId"],
+                },
+            ],
         }
     );
 

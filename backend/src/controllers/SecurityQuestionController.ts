@@ -1,101 +1,89 @@
-import type { Request, Response } from "express"
-import { ForeignKeyConstraintError } from "sequelize"
-import { db } from "../db.ts"
+import type { Request, Response } from "express";
+import { ForeignKeyConstraintError, type ModelStatic } from "sequelize";
+import type { SecurityQuestion } from "../models/SecurityQuestion.ts";
 
-const MAX_QUESTION_LENGTH = 500
+const MAX_QUESTION_LENGTH = 500;
 
-const SecurityQuestionController = {
-    async list(req: Request, res: Response) {
-        const userId: string = res.locals.userId
-        if (!await db.users.findByPk(userId, { attributes: ["id"] })) {
-            return res.status(401).json({ error: "User no longer exists" })
+function isObject(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function publicQuestion(question: SecurityQuestion) {
+    return {
+        id: question.id,
+        question: question.question,
+    };
+}
+
+export class SecurityQuestionController {
+    constructor(
+        private readonly securityQuestionModel: ModelStatic<SecurityQuestion>,
+    ) {}
+
+    // Read user id from token, not request
+    private getUserId(res: Response): string | null {
+        return typeof res.locals.userId === "string" && res.locals.userId.length > 0
+            ? res.locals.userId
+            : null;
+    }
+
+    public create = async (req: Request, res: Response) => {
+        const userId = this.getUserId(res);
+        if (!userId) {
+            return res.status(401).json({ error: "You must be logged in" });
+        }
+        if (!isObject(req.body)) {
+            return res.status(400).json({ error: "Request body must be a JSON object" });
         }
 
-        const questions = await db.securityQuestions.findAll({
-            attributes: ["id", "question"],
-            where: { userId },
-            order: [["createdAt", "ASC"], ["id", "ASC"]]
-        })
-        return res.status(200).json(questions)
-    },
-    async create(req: Request, res: Response) {
-        //Küsimuse omanik määratakse tokenist saadud kasutaja ID järgi
-        const userId: string = res.locals.userId
-        const { question, userId: requestedUserId } = req.body
-
+        //The authenticated user is the only allowed owner. A client-supplied
+        //userId for someone else must not be able to create on their behalf.
+        const requestedUserId = req.body.userId;
         if (requestedUserId !== undefined && requestedUserId !== userId) {
-            return res.status(403).json({ error: "Access denied" })
+            return res.status(403).json({ error: "Access denied" });
         }
 
-        const extraFields = Object.keys(req.body).filter(field =>
-            field !== "question" && field !== "userId"
-        )
+        const allowedFields = new Set(["question"]);
+        const extraFields = Object.keys(req.body).filter(
+            (field) => field !== "userId" && !allowedFields.has(field),
+        );
         if (extraFields.length > 0) {
-            return res.status(400).json({ error: "Unexpected fields in request body", fields: extraFields })
+            return res.status(400).json({
+                error: "Unexpected fields in request body",
+                fields: extraFields,
+            });
         }
 
-        const trimmedQuestion = typeof question === "string" ? question.trim() : ""
-        if (trimmedQuestion.length === 0 || trimmedQuestion.length > MAX_QUESTION_LENGTH) {
+        const question = req.body.question;
+        if (typeof question !== "string") {
+            return res.status(400).json({ error: "question must be a string" });
+        }
+
+        const trimmedQuestion = question.trim();
+        if (trimmedQuestion.length === 0) {
+            return res.status(400).json({ error: "question must not be empty" });
+        }
+        if (trimmedQuestion.length > MAX_QUESTION_LENGTH) {
             return res.status(400).json({
-                error: `question must be a non-empty string of at most ${MAX_QUESTION_LENGTH} characters`
-            })
+                error: `question must be at most ${MAX_QUESTION_LENGTH} characters`,
+            });
         }
 
         try {
-            const createdQuestion = await db.securityQuestions.create({
+            const record = await this.securityQuestionModel.create({
                 userId,
-                question: trimmedQuestion
-            })
-            return res
-                .location(`/security-questions/${createdQuestion.id}`)
-                .status(201)
-                .json({
-                    id: createdQuestion.id,
-                    question: createdQuestion.question
-                })
+                question: trimmedQuestion,
+            });
+            return res.status(201)
+                .location(`/security-questions/${record.id}`)
+                .json(publicQuestion(record));
         } catch (error) {
             if (error instanceof ForeignKeyConstraintError) {
-                return res.status(401).json({ error: "User no longer exists" })
+                return res.status(401).json({ error: "User no longer exists" });
             }
-            throw error
+            throw error;
         }
-    },
-    async deleteById(req: Request, res: Response) {
-        const userId: string = res.locals.userId
-        if (!await db.users.findByPk(userId, { attributes: ["id"] })) {
-            return res.status(401).json({ error: "User no longer exists" })
-        }
-
-        const rejection = await db.sequelize.transaction(async transaction => {
-            // Küsimuse lukk takistab uue vastuse lisamist kustutamise ajal.
-            const question = await db.securityQuestions.findByPk(String(req.params.id), {
-                transaction,
-                lock: transaction.LOCK.UPDATE
-            })
-            if (!question) {
-                return { status: 404, error: "Security question not found" }
-            }
-            if (question.userId !== userId) {
-                return { status: 403, error: "Access denied" }
-            }
-
-            const answer = await db.securityAnswers.findOne({
-                attributes: ["id"],
-                where: { securityQuestionId: question.id },
-                transaction,
-                lock: transaction.LOCK.UPDATE
-            })
-            if (answer) {
-                return { status: 409, error: "Remove the saved answer before deleting this question" }
-            }
-
-            await question.destroy({ transaction })
-        })
-        if (rejection) {
-            return res.status(rejection.status).json({ error: rejection.error })
-        }
-        return res.sendStatus(204)
-    }
+    };
 }
 
-export default SecurityQuestionController
+export default SecurityQuestionController;

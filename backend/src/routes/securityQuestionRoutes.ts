@@ -1,13 +1,30 @@
-import express from "express"
-import checkRequestBody from "../controllers/middleware/checkRequestBody.ts"
-import jwtAuth from "../controllers/middleware/jwtAuth.ts"
-import SecurityQuestionController from "../controllers/SecurityQuestionController.ts"
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
+import type { ModelStatic } from "sequelize";
+import jwtAuth from "../controllers/middleware/jwtAuth.ts";
+import { SecurityQuestionController } from "../controllers/SecurityQuestionController.ts";
+import { db } from "../db.ts";
+import type { SecurityQuestion } from "../models/SecurityQuestion.ts";
 
-const router = express.Router()
+const asyncRoute = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
+    (req, res, next: NextFunction) => {
+        void fn(req, res).catch(next);
+    };
 
-router.get("/", jwtAuth, SecurityQuestionController.list)
-//Turvaküsimuse loomine sisselogitud kasutajale
-router.post("/", jwtAuth, checkRequestBody, SecurityQuestionController.create)
-router.delete("/:id", jwtAuth, SecurityQuestionController.deleteById)
+export function createSecurityQuestionController(
+    securityQuestionModel: ModelStatic<SecurityQuestion> = db.securityQuestions,
+): SecurityQuestionController {
+    return new SecurityQuestionController(securityQuestionModel);
+}
 
-export default router
+export function createSecurityQuestionRouter(
+    controller: SecurityQuestionController = createSecurityQuestionController(),
+): express.Router {
+    const router = express.Router();
+
+    router.use(jwtAuth);
+    router.post("/", asyncRoute(controller.create));
+
+    return router;
+}
+
+export default createSecurityQuestionRouter;
