@@ -106,6 +106,75 @@ export class SecurityQuestionController {
         }
     };
 
+    public modifyById = async (req: Request, res: Response) => {
+        const userId = this.getUserId(res);
+        if (!userId) {
+            return res.status(401).json({ error: "You must be logged in" });
+        }
+        if (!await this.userModel.findByPk(userId, { attributes: ["id"] })) {
+            return res.status(401).json({ error: "User no longer exists" });
+        }
+        if (!isObject(req.body)) {
+            return res.status(400).json({ error: "Request body must be a JSON object" });
+        }
+
+        const extraFields = Object.keys(req.body).filter((field) => field !== "question");
+        if (extraFields.length > 0) {
+            return res.status(400).json({
+                error: "Unexpected fields in request body",
+                fields: extraFields,
+            });
+        }
+
+        const questionText = req.body.question;
+        if (typeof questionText !== "string") {
+            return res.status(400).json({ error: "question must be a string" });
+        }
+
+        const trimmedQuestion = questionText.trim();
+        if (trimmedQuestion.length === 0) {
+            return res.status(400).json({ error: "question must not be empty" });
+        }
+        if (trimmedQuestion.length > MAX_QUESTION_LENGTH) {
+            return res.status(400).json({
+                error: `question must be at most ${MAX_QUESTION_LENGTH} characters`,
+            });
+        }
+
+        const id = String(req.params.id);
+        const result = await this.securityQuestionModel.sequelize!.transaction(async (transaction) => {
+            // Hold the question lock through the update to prevent concurrent answer inserts.
+            const question = await this.securityQuestionModel.findByPk(id, {
+                transaction,
+                lock: transaction.LOCK.UPDATE,
+            });
+            if (!question) {
+                return { status: 404, error: "Security question not found" };
+            }
+            if (question.userId !== userId) {
+                return { status: 403, error: "Access denied" };
+            }
+
+            const answer = await this.securityAnswerModel.findOne({
+                attributes: ["id"],
+                where: { securityQuestionId: question.id },
+                transaction,
+                lock: transaction.LOCK.UPDATE,
+            });
+            if (answer) {
+                return { status: 409, error: "Remove the saved answer before updating this question" };
+            }
+
+            await question.update({ question: trimmedQuestion }, { transaction, fields: ["question"] });
+            return { status: 200, question: publicQuestion(question) };
+        });
+
+        if (result.error) {
+            return res.status(result.status).json({ error: result.error });
+        }
+        return res.status(200).json(result.question);
+    };
+
     public deleteById = async (req: Request, res: Response) => {
         const userId = this.getUserId(res);
         if (!userId) {

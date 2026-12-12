@@ -24,6 +24,7 @@ export function createSecurityQuestionRouter(
     router.use(jwtAuth);
     router.get("/", asyncRoute(controller.list));
     router.post("/", asyncRoute(controller.create));
+    router.put("/:id", asyncRoute(controller.modifyById));
     router.delete("/:id", asyncRoute(controller.deleteById));
 
     return router;
