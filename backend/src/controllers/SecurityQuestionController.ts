@@ -31,11 +31,19 @@ export class SecurityQuestionController {
             : null;
     }
 
-    public list = async (_req: Request, res: Response) => {
+    public list = async (req: Request, res: Response) => {
         const userId = this.getUserId(res);
         if (!userId) {
             return res.status(401).json({ error: "You must be logged in" });
         }
+
+        const queryUserId = req.query.userId;
+        const bodyUserId = req.body?.userId;
+        if ((queryUserId !== undefined && queryUserId !== userId) ||
+            (bodyUserId !== undefined && bodyUserId !== userId)) {
+            return res.status(403).json({ error: "Access denied" });
+        }
+
         if (!await this.userModel.findByPk(userId, { attributes: ["id"] })) {
             return res.status(401).json({ error: "User no longer exists" });
         }
