@@ -1,7 +1,5 @@
 {
     "watch": ["src"],
-    "ext":"ts",
-    "execMap": {
-        "ts":"node --experimental-strip-types"
-    }
+    "ext": "ts",
+    "exec": "npm run build && npm start"
 }
