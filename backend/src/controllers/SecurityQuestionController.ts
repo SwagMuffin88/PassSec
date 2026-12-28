@@ -1,10 +1,28 @@
+import { randomBytes, scrypt, type ScryptOptions } from "node:crypto";
+import { promisify } from "node:util";
 import type { Request, Response } from "express";
-import { ForeignKeyConstraintError, type ModelStatic } from "sequelize";
+import { ForeignKeyConstraintError, UniqueConstraintError, type ModelStatic } from "sequelize";
+import { validate as isUuid } from "uuid";
 import { SecurityAnswer } from "../models/SecurityAnswer.ts";
 import type { SecurityQuestion } from "../models/SecurityQuestion.ts";
 import { User } from "../models/User.ts";
 
 const MAX_QUESTION_LENGTH = 500;
+const deriveAnswerHash = promisify<string, Buffer, number, ScryptOptions, Buffer>(scrypt);
+
+async function hashAnswer(answer: string): Promise<string> {
+    const salt = randomBytes(16);
+    const cost = 2 ** 15;
+    const blockSize = 8;
+    const parallelization = 3;
+    const hash = await deriveAnswerHash(answer, salt, 32, {
+        cost,
+        blockSize,
+        parallelization,
+        maxmem: 64 * 1024 * 1024,
+    });
+    return `scrypt$${cost}$${blockSize}$${parallelization}$${salt.toString("hex")}$${hash.toString("hex")}`;
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -111,6 +129,80 @@ export class SecurityQuestionController {
                 return res.status(401).json({ error: "User no longer exists" });
             }
             throw error;
+        }
+    };
+
+    public saveAnswer = async (req: Request, res: Response) => {
+        const userId = this.getUserId(res);
+        if (!userId) {
+            return res.status(401).json({ error: "You must be logged in" });
+        }
+
+        try {
+            if (!await this.userModel.findByPk(userId, { attributes: ["id"] })) {
+                return res.status(401).json({ error: "User no longer exists" });
+            }
+            if (!isObject(req.body) || typeof req.body.answer !== "string") {
+                return res.status(400).json({ error: "answer must be a string" });
+            }
+
+            const answer = req.body.answer.trim();
+            if (answer.length === 0 || !answer.isWellFormed()) {
+                return res.status(400).json({ error: "answer must contain valid nonblank text" });
+            }
+
+            const id = String(req.params.id);
+            if (!isUuid(id)) {
+                return res.status(404).json({ error: "Security question not found" });
+            }
+
+            const rejection = await this.securityQuestionModel.sequelize!.transaction(async (transaction) => {
+                // Kasutame sama küsimuse rea lukku nagu muutmisel ja kustutamisel, et toimingud ei kattuks.
+                const question = await this.securityQuestionModel.findByPk(id, {
+                    attributes: ["id", "userId"],
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                });
+                if (!question) {
+                    return { status: 404, error: "Security question not found" };
+                }
+                if (question.userId !== userId) {
+                    return { status: 403, error: "Access denied" };
+                }
+
+                const existingAnswer = await this.securityAnswerModel.findOne({
+                    attributes: ["id"],
+                    where: { securityQuestionId: question.id },
+                    transaction,
+                });
+                if (existingAnswer) {
+                    return { status: 409, error: "A security answer already exists" };
+                }
+
+                const hash = await hashAnswer(answer);
+                const now = new Date();
+                await this.securityAnswerModel.create({
+                    userId,
+                    securityQuestionId: question.id,
+                    answer: hash,
+                    createdAt: now,
+                    changedAt: now,
+                }, { transaction, logging: false });
+            });
+
+            if (rejection) {
+                return res.status(rejection.status).json({ error: rejection.error });
+            }
+            return res.status(201).end();
+        } catch (error) {
+            if (error instanceof UniqueConstraintError) {
+                return res.status(409).json({ error: "A security answer already exists" });
+            }
+            if (error instanceof ForeignKeyConstraintError) {
+                return res.status(401).json({ error: "User no longer exists" });
+            }
+            // ORM-i veateated võivad sisaldada päringut ja selle tundlikke parameetreid.
+            throw new Error("Unable to save security answer");
         }
     };
 

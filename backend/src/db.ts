@@ -1,3 +1,4 @@
+import debug from "debug"
 import { Sequelize } from "sequelize"
 
 //modelpaths
@@ -8,6 +9,11 @@ import SecurityAnswerModel from "./models/SecurityAnswer.ts";
 import SecurityQuestionModel from "./models/SecurityQuestion.ts";
 import AccountDeletionApplicationModel from "./models/AccountDeletionApplication.ts";
 import UserEncryptionKeyModel from "./models/UserEncryptionKey.ts";
+
+// Sequelize'i MariaDB silumislogi salvestab päringu parameetrite väärtused ka siis, kui päringute logimine on välja lülitatud.
+if (debug.enabled("sequelize:sql:mariadb")) {
+    debug.enable(`${process.env.DEBUG ?? ""},-sequelize:sql:mariadb`);
+}
 
 // Andmebaasi seaded tulevad .env failist
 const sequelize = new Sequelize(
