@@ -83,7 +83,7 @@ export default function initVaultEntryModel(sequelize: Sequelize) {
         {
             sequelize,
             modelName: "VaultEntry",
-            tableName: "Passwords",
+            tableName: "VaultEntries",
             timestamps: true,
             createdAt: "createdAt",
             updatedAt: "changedAt",

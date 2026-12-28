@@ -10,8 +10,13 @@ Martin Gert Puura ja Katri Lotamõis.
 
 ## Backend ja frontend setup
 
-# root kaustast
-npm run dev
+# Käivitamine
+Projekti juurkaustas:
+```
+npm run build --workspace=backend
+SYNC=FALSE npm start --workspace passsec-backend
+```
+Backend API hakkab jooksma aadressil http://localhost:8080.
 
 ## ERD
 ![alt text](docs/ERD.png)

@@ -430,8 +430,8 @@ FodyWeavers.xsd
 # TypeScript backend
 dist/
 coverage/
-.env
-.env.*
-!.env.example
+backend/.env
+backend/.env.example
+!backend/.env.example
 .reference/
 /.idea/
