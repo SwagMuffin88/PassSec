@@ -1,15 +1,20 @@
 <script setup lang="ts">
+import LoginPage from './LoginPage.vue'
 import RegisterPage from './RegisterPage.vue'
 
-const isRegisterPage = window.location.pathname.replace(/\/$/, '') === '/register'
+const path = window.location.pathname.replace(/\/$/, '')
+const isRegisterPage = path === '/register'
+const isLoginPage = path === '/login'
 </script>
 
 <template>
   <main>
     <RegisterPage v-if="isRegisterPage" />
+    <LoginPage v-else-if="isLoginPage" />
     <template v-else>
       <h1>PassSec</h1>
       <a class="button" href="/register">Register</a>
+      <a class="button" href="/login">Log in</a>
     </template>
   </main>
 </template>
@@ -42,5 +47,9 @@ main {
 .button:disabled {
   opacity: 0.65;
   cursor: wait;
+}
+
+.button + .button {
+  margin-left: 8px;
 }
 </style>
