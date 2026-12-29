@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { db, connect, sync } from "./db.ts"
+import { mountSwagger } from "./config/swagger.ts"
 import appRoutes from "./routes/appRoutes.ts"
 import { createVaultKeyStore } from "./routes/passwordRoutes.ts"
 import {PasswordVaultController} from "./controllers/PasswordVaultController.ts"
@@ -35,6 +36,10 @@ app.use(cors({ origin: frontendURL, credentials: true }))
 //Loeme päringust JSON-andmed ja küpsised
 app.use(express.json())
 app.use(cookieParser())
+
+if (process.env.SWAGGER_ENABLED !== "false") {
+    mountSwagger(app)
+}
 
 //Ühendame rakenduse routid
 appRoutes(app, passwordVaultController, securityQuestionController)

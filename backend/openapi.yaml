@@ -1,0 +1,31 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+
+info:
+  title: PassSec API
+  version: 1.0.0
+  description: |
+    Shared contract for the PassSec password vault and security question APIs.
+
+    Conventions:
+    - Specification should follow the example made in Swagger Docs: https://swagger.io/docs/specification/v3_0/basic-structure/.
+    - Authentication uses the httpOnly `accessToken` JWT cookie. Protected operations use
+      the `cookieAuth` security scheme; `POST /authentication` explicitly does not.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - cookieAuth: []
+
+tags:
+  - name: Authentication
+    description: Login and session cookie handling.
+  - name: Vault
+    description: Password vault entries.
+  - name: SecurityQuestions
+    description: Security questions and answers.
+
+paths:
+
+components:
