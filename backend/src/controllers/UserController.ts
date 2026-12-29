@@ -50,8 +50,13 @@ const UserController = {
                 role: "USER",
                 phoneNumber
             })
-            //Saadame vastuses uue kasutaja aadressi
-            return res.location(`${Utilities.getBaseURL(req)}/users/${result.id}`).sendStatus(201)
+
+            //Saadame vastuses koodi, uue kasutaja aadressi ja genereeritud UUID
+            return res
+                .status(201)
+                .location(`${Utilities.getBaseURL(req)}/users/${result.id}`)
+                .json({ id: result.id })
+
         } catch (error) {
             //Kui kaks sama e-postiga registreerimist jõuavad korraga, ei teki topeltkontot
             if (error instanceof UniqueConstraintError) {
