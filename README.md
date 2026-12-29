@@ -1,6 +1,6 @@
 # PassSec
 
-Frontendiga ja backendiga veebiapi kontode ning paroolide haldamiseks.
+Typescriptil ja Vue'l põhinev lihtne krüpteerimist kasutav paroolihaldur.
 
 Projektitahvel: https://github.com/users/Gert07/projects/1/views/1?layout=table
 
@@ -8,15 +8,15 @@ Projektitahvel: https://github.com/users/Gert07/projects/1/views/1?layout=table
 
 Martin Gert Puura ja Katri Lotamõis.
 
-## Backend ja frontend setup
-
-# Käivitamine
+## Käivitamine
 Projekti juurkaustas:
 ```
 npm run build --workspace=backend
-SYNC=FALSE npm start --workspace passsec-backend
+SYNC=FALSE npm start --workspace=backend
 ```
 Backend API hakkab jooksma aadressil http://localhost:8080.
+
+API otspunkte saab testida Swagger UI-s aadressil http://localhost:8080/docs/.
 
 ## ERD
 ![alt text](docs/ERD.png)
