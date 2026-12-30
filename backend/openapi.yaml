@@ -123,6 +123,28 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+    get:
+      tags:
+        - User
+      summary: List users visible to the current user
+      description: Admins can see all users. A non-admin receives an array containing only
+        their own public user record.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Public users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   schemas:
     LoginRequest:
@@ -237,3 +259,14 @@ components:
             conflict:
               value:
                 error: Email address is already registered
+
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            forbidden:
+              value:
+                error: Access denied
