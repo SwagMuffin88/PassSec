@@ -197,7 +197,7 @@ paths:
                   passwordConfirmation: updated-password123
               updatePhone:
                 value:
-                  phoneNumber: 5554333
+                  phoneNumber: '5554333'
       responses:
         '200':
           description: Updated public user
@@ -215,6 +215,29 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - User
+      summary: Delete a user (admin only)
+      description:
+        Only an admin can delete another user. Admins cannot delete themselves.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: [ ]
+      responses:
+        '204':
+          description: User successfully deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 
 components:
   parameters:
@@ -308,7 +331,6 @@ components:
         phoneNumber:
           type: [ string, 'null' ]
           maxLength: 255
-
 
     Error:
       type: object
