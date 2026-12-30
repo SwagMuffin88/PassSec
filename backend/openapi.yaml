@@ -42,13 +42,44 @@ paths:
               login:
                 summary: Valid login request
                 value:
-                  EmailAddress: user@example.com
-                  Password: example-password
+                  EmailAddress: test@passsec.com
+                  Password: test_test
       responses:
         '200':
           description: Login successful, accessToken cookie set
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+    get:
+      tags:
+        - Authentication
+      summary: Check session and return the current user
+      operationId: getCurrentUser
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Session is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+              examples:
+                currentUser:
+                  summary: Authenticated user
+                  value:
+                    id: 01a2c135-d3a6-7646-8b68-d1a30c427cc8
+                    emailAddress: test@passsec.com
+                    role: USER
+                    phoneNumber: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
 components:
   schemas:
@@ -64,6 +95,27 @@ components:
         Password:
           type: string
           format: password
+
+    PublicUser:
+      type: object
+      required:
+        - id
+        - emailAddress
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+        emailAddress:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - USER
+            - ADMIN
+        phoneNumber:
+          type: [string, 'null']
 
     Error:
       type: object
