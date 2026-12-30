@@ -169,6 +169,53 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+    put:
+      tags:
+        - User
+      summary: Update the current user
+      description:
+        Only the authenticated user's own account can be updated. At least one of the following
+        must be supplied - emailAddress, password, or phoneNumber. If password is
+        supplied, passwordConfirmation is also required and must match.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            examples:
+              updateEmail:
+                value:
+                  emailAddress: newuser@differentmail.com
+              updatePassword:
+                value:
+                  password: updated-password123
+                  passwordConfirmation: updated-password123
+              updatePhone:
+                value:
+                  phoneNumber: 5554333
+      responses:
+        '200':
+          description: Updated public user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   parameters:
     UserId:
@@ -243,6 +290,25 @@ components:
         id:
           type: string
           format: uuid
+
+    UpdateUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        emailAddress:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          format: password
+          description: Must be at most 72 UTF-8 bytes.
+        passwordConfirmation:
+          type: string
+        phoneNumber:
+          type: [ string, 'null' ]
+          maxLength: 255
+
 
     Error:
       type: object
