@@ -145,7 +145,40 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /users/{id}:
+    get:
+      tags:
+        - User
+      summary: Get one user
+      description: Admin can retrieve any user. A non-admin can retrieve only their own record.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Public user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     LoginRequest:
       type: object
@@ -270,3 +303,14 @@ components:
             forbidden:
               value:
                 error: Access denied
+
+    NotFound:
+      description: User not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value:
+                error: User not found
