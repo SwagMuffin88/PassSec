@@ -81,7 +81,174 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /users:
+    post:
+      tags:
+        - User
+      summary: Register a new user
+      description: Public registration. Creates a USER account and returns only the new id.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            examples:
+              createUser:
+                value:
+                  emailAddress: newuser@passsec.com
+                  password: 1234-new-pass
+                  passwordConfirmation: 1234-new-pass
+                  phoneNumber: null
+      responses:
+        '201':
+          description: User created
+          headers:
+            Location:
+              description: URL of the created user
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateUserResponse'
+              examples:
+                created:
+                  value:
+                    id: 018f3a2b-4c5d-7e8f-9a0b-1c2d3e4f5a6b
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    get:
+      tags:
+        - User
+      summary: List users visible to the current user
+      description: Admins can see all users. A non-admin receives an array containing only
+        their own public user record.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Public users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/{id}:
+    get:
+      tags:
+        - User
+      summary: Get one user
+      description: Admin can retrieve any user. A non-admin can retrieve only their own record.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Public user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - User
+      summary: Update the current user
+      description:
+        Only the authenticated user's own account can be updated. At least one of the following
+        must be supplied - emailAddress, password, or phoneNumber. If password is
+        supplied, passwordConfirmation is also required and must match.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            examples:
+              updateEmail:
+                value:
+                  emailAddress: newuser@differentmail.com
+              updatePassword:
+                value:
+                  password: updated-password123
+                  passwordConfirmation: updated-password123
+              updatePhone:
+                value:
+                  phoneNumber: '5554333'
+      responses:
+        '200':
+          description: Updated public user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - User
+      summary: Delete a user (admin only)
+      description:
+        Only an admin can delete another user. Admins cannot delete themselves.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      security:
+        - cookieAuth: [ ]
+      responses:
+        '204':
+          description: User successfully deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+
 components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     LoginRequest:
       type: object
@@ -117,6 +284,54 @@ components:
         phoneNumber:
           type: [string, 'null']
 
+    CreateUserRequest:
+      type: object
+      required:
+        - emailAddress
+        - password
+        - passwordConfirmation
+      properties:
+        emailAddress:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          format: password
+          description: Must be at most 72 UTF-8 bytes.
+        passwordConfirmation:
+          type: string
+        phoneNumber:
+          type: [ string, 'null' ]
+          maxLength: 255
+
+    CreateUserResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+
+    UpdateUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        emailAddress:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          format: password
+          description: Must be at most 72 UTF-8 bytes.
+        passwordConfirmation:
+          type: string
+        phoneNumber:
+          type: [ string, 'null' ]
+          maxLength: 255
+
     Error:
       type: object
       required:
@@ -141,3 +356,49 @@ components:
               summary: Missing or invalid session
               value:
                 error: You must be logged in
+
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validation:
+              value:
+                error: Missing parameters, please review data
+                missing:
+                  - emailAddress
+
+    Conflict:
+      description: Request conflicts with the current resource state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            conflict:
+              value:
+                error: Email address is already registered
+
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            forbidden:
+              value:
+                error: Access denied
+
+    NotFound:
+      description: User not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value:
+                error: User not found
