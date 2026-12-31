@@ -6,6 +6,7 @@ import RegisterPage from './RegisterPage.vue'
 import SavedAccountsPage from './SavedAccountsPage.vue'
 
 const path = window.location.pathname.replace(/\/$/, '')
+const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1]
 const isRegisterPage = path === '/register'
 const isLoginPage = path === '/login'
 const signedIn = ref(false)
