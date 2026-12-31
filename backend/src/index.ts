@@ -11,6 +11,7 @@ import { createVaultKeyStore } from "./routes/passwordRoutes.ts"
 import {PasswordVaultController} from "./controllers/PasswordVaultController.ts"
 import {SecurityQuestionController} from "./controllers/SecurityQuestionController.ts"
 import { VaultCipherService } from "./services/VaultCipherService.ts"
+import { seedUsers } from "./seeder.ts"
 
 //Loeme serveri seadistused keskkonnamuutujatest
 const port = Number(process.env.PORT || 8080);
@@ -64,6 +65,11 @@ async function start() {
     if (process.env.SYNC?.toLowerCase() === "true") {
         await sync()
     }
+
+    if (process.env.SEED_DEV_USERS?.toLowerCase() === "true") {
+        await seedUsers();
+    }
+
     app.listen(port, () => {
         console.log(`api jookseb aadressil http://${host}:${port}`)
     })
