@@ -1,13 +1,38 @@
 <script setup lang="ts">
-import SavedAccountsPage from './SavedAccountsPage.vue'
-import AccountDetailPage from './AccountDetailPage.vue'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { apiUrl } from './api'
 import LoginPage from './LoginPage.vue'
 import RegisterPage from './RegisterPage.vue'
+import SavedAccountsPage from './SavedAccountsPage.vue'
 
 const path = window.location.pathname.replace(/\/$/, '')
 const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1]
 const isRegisterPage = path === '/register'
 const isLoginPage = path === '/login'
+const signedIn = ref(false)
+
+// A page restored from browser history may belong to an expired session.
+function onPageShow(event: PageTransitionEvent) {
+  if (event.persisted) window.location.reload()
+}
+
+onMounted(async () => {
+  if (isRegisterPage) return
+  window.addEventListener('pageshow', onPageShow)
+  if (isLoginPage || path === '/accounts') return
+
+  try {
+    const response = await fetch(`${apiUrl}/authentication/`, {
+      credentials: 'include',
+      cache: 'no-store',
+    })
+    signedIn.value = response.ok && typeof (await response.json())?.id === 'string'
+  } catch {
+    signedIn.value = false
+  }
+})
+
+onUnmounted(() => window.removeEventListener('pageshow', onPageShow))
 </script>
 
 <template>
@@ -15,11 +40,11 @@ const isLoginPage = path === '/login'
     <RegisterPage v-if="isRegisterPage" />
     <LoginPage v-else-if="isLoginPage" />
     <SavedAccountsPage v-else-if="path === '/accounts'" />
-    <AccountDetailPage v-else-if="accountId" :account-id="accountId" />
     <template v-else>
       <h1>PassSec</h1>
       <a class="button" href="/register">Register</a>
       <a class="button" href="/login">Log in</a>
+      <p v-if="signedIn"><a href="/accounts">Saved accounts</a></p>
     </template>
   </main>
 </template>

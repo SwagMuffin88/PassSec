@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+import { apiUrl } from './api'
 
 const emailAddress = ref('')
 const password = ref('')
@@ -15,7 +14,7 @@ async function logIn() {
   errorMessage.value = ''
   isSubmitting.value = true
   try {
-    const response = await fetch(`${apiUrl.replace(/\/$/, '')}/authentication/`, {
+    const response = await fetch(`${apiUrl}/authentication/`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -42,7 +41,7 @@ async function logIn() {
   <h1>Log in</h1>
   <template v-if="signedInEmail">
     <p role="status">Signed in as {{ signedInEmail }}.</p>
-    <a href="/accounts">View saved accounts</a>
+    <a class="button" href="/accounts">View saved accounts</a>
   </template>
   <form v-else @submit.prevent="logIn">
     <label for="email">Email address</label>
