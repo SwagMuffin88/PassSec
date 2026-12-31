@@ -1,5 +1,4 @@
 openapi: 3.1.0
-jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 
 info:
   title: PassSec API
@@ -27,5 +26,118 @@ tags:
     description: Security questions and answers.
 
 paths:
+  /authentication:
+    post:
+      tags:
+        - Authentication
+      summary: Log in and set the accessToken cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              login:
+                summary: Valid login request
+                value:
+                  EmailAddress: test@passsec.com
+                  Password: test_test
+      responses:
+        '200':
+          description: Login successful, accessToken cookie set
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    get:
+      tags:
+        - Authentication
+      summary: Check session and return the current user
+      operationId: getCurrentUser
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Session is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+              examples:
+                currentUser:
+                  summary: Authenticated user
+                  value:
+                    id: 01a2c135-d3a6-7646-8b68-d1a30c427cc8
+                    emailAddress: test@passsec.com
+                    role: USER
+                    phoneNumber: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
 components:
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - EmailAddress
+        - Password
+      properties:
+        EmailAddress:
+          type: string
+          format: email
+        Password:
+          type: string
+          format: password
+
+    PublicUser:
+      type: object
+      required:
+        - id
+        - emailAddress
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+        emailAddress:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - USER
+            - ADMIN
+        phoneNumber:
+          type: [string, 'null']
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            Unauthenticated:
+              summary: Missing or invalid session
+              value:
+                error: You must be logged in
