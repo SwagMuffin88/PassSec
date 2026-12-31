@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import SavedAccountsPage from './SavedAccountsPage.vue'
+import AccountDetailPage from './AccountDetailPage.vue'
 import LoginPage from './LoginPage.vue'
 import RegisterPage from './RegisterPage.vue'
 
 const path = window.location.pathname.replace(/\/$/, '')
+const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1]
 const isRegisterPage = path === '/register'
 const isLoginPage = path === '/login'
 </script>
@@ -11,6 +14,8 @@ const isLoginPage = path === '/login'
   <main>
     <RegisterPage v-if="isRegisterPage" />
     <LoginPage v-else-if="isLoginPage" />
+    <SavedAccountsPage v-else-if="path === '/accounts'" />
+    <AccountDetailPage v-else-if="accountId" :account-id="accountId" />
     <template v-else>
       <h1>PassSec</h1>
       <a class="button" href="/register">Register</a>
