@@ -40,7 +40,10 @@ async function logIn() {
 
 <template>
   <h1>Log in</h1>
-  <p v-if="signedInEmail" role="status">Signed in as {{ signedInEmail }}.</p>
+  <template v-if="signedInEmail">
+    <p role="status">Signed in as {{ signedInEmail }}.</p>
+    <a href="/accounts">View saved accounts</a>
+  </template>
   <form v-else @submit.prevent="logIn">
     <label for="email">Email address</label>
     <input
